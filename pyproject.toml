@@ -1,0 +1,33 @@
+[project]
+name = "treasure-box"
+version = "0.1.0"
+description = "Agent product foundation powered by DeepSeek Harness"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "deepseek-harness-sdk==0.2.3a3",
+  "fastapi>=0.115,<1",
+  "pydantic>=2.12,<3",
+  "uvicorn[standard]>=0.30,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28,<1",
+  "pytest>=8,<9",
+]
+
+[project.scripts]
+treasure-box-api = "treasure_box.api.app:main"
+treasure-box-worker = "treasure_box.worker.runner:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/treasure_box"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
