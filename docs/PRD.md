@@ -67,6 +67,8 @@ Treasure-Box 是：
 | 多租户隔离 | 每租户独立 DSH_HOME、workspace、配置和权限 |
 | 运行时解耦 | Python 控制面不依赖 DSH 内部实现，便于升级和替换 |
 
+竞品调研与市场机会见 [AI 标书竞品调研](research/AI标书竞品调研.md)。
+
 ---
 
 ## 3. 目标用户与核心场景
