@@ -1,5 +1,6 @@
-.venv/
-__pycache__/
+# Python
+**/.venv/
+**/__pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
@@ -10,7 +11,21 @@ dist/
 build/
 *.egg-info/
 
+# Product runtime data
+var/
+backend/.env
 .env
-.dsh-home/
-workspace/
 *.log
+
+# Frontend
+**/node_modules/
+**/.next/
+**/out/
+**/.turbo/
+**/coverage/
+*.tsbuildinfo
+
+# DSH build outputs
+dsh-agent/lib/
+dsh-agent/node_modules/
+dsh-agent/.dsh-home/

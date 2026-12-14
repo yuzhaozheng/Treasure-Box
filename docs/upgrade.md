@@ -1,27 +1,40 @@
 # DSH 升级流程
 
-```powershell
-# 1. 查看可用版本
-git -C agent-base/deepseek-harness fetch --tags --prune
-git -C agent-base/deepseek-harness tag --list "dsh-v*" --sort=-v:refname
+基线：
 
-# 2. 在独立分支验证
-git switch -c upgrade/dsh-<version>
-
-# 3. 切换子模块版本
-git -C agent-base/deepseek-harness switch --detach dsh-v<version>
-git add agent-base/deepseek-harness
-
-# 4. 更新 Python SDK 固定版本
-#    修改 pyproject.toml 后重新安装
-pip install -e ".[dev]"
-
-# 5. 验证
-pytest
-python -m compileall src
-treasure-box-worker "执行一条冒烟任务"
+```text
+tag: dsh-v0.2.3-alpha.4
+commit: da0d9842537f4ce472691d53ad9467eaa5a0b0a8
+baseline merge commit: 9054bb0da2
 ```
 
-升级前检查 DSH 的 Release Notes 和 `docs/upgrade-guide/`，并备份 `DSH_HOME`。
+## 流程
 
-不要只升级 `deepseek-harness-sdk` 而让子模块仍停在旧版本；二者必须是刻意选择、经过测试的组合。
+```powershell
+git switch -c upgrade/dsh-<version>
+git fetch dsh-upstream --tags
+git subtree pull --prefix dsh-agent dsh-upstream <new-tag> --squash
+
+# 更新后端 SDK 固定版本
+# backend/pyproject.toml: deepseek-harness-sdk==<matching-version>
+
+python -m pip install -e "./backend[dev]"
+python -m pytest backend/tests -q
+python backend/scripts/export_openapi.py
+python scripts/check-dsh-patch-budget.py
+
+# 跑黄金用例与真实会话
+```
+
+确认后更新 `dsh-agent/UPSTREAM.json`、`dsh-agent/YOUR_PATCHES.md` 和产品镜像版本。
+
+## 回滚
+
+升级分支不合入即回滚。产品发布 Tag 必须记录：
+
+```text
+upstream tag
+subtree baseline commit
+Python SDK version
+our-bundles version
+```

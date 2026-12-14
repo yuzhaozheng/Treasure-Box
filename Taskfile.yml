@@ -1,0 +1,33 @@
+version: "3"
+
+tasks:
+  install:
+    desc: Install backend and frontend dependencies
+    cmds:
+      - python -m pip install -e "./backend[dev]"
+      - pnpm --dir frontend install
+
+  build:
+    desc: Build backend contracts and frontend applications
+    cmds:
+      - python backend/scripts/export_openapi.py
+      - pnpm --dir frontend build
+
+  test:
+    desc: Run backend tests and contract checks
+    cmds:
+      - python -m pytest backend/tests -q
+      - python backend/scripts/export_openapi.py
+      - git diff --exit-code contracts/openapi.json
+      - python scripts/check-dsh-patch-budget.py
+
+  dev:backend:
+    desc: Run FastAPI development server
+    cmds:
+      - python -m treasure_box.api.app
+
+  upgrade:dsh:
+    desc: Validate the current DSH patch stack before an upstream upgrade
+    cmds:
+      - python scripts/check-dsh-patch-budget.py
+      - python -m pytest backend/tests -q

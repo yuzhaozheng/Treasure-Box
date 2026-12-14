@@ -1,0 +1,23 @@
+name: dsh-upgrade
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "dsh-agent/**"
+      - "contracts/**"
+      - "scripts/check-dsh-patch-budget.py"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/check-dsh-patch-budget.py
+      - run: python -m pip install -e "./backend[dev]"
+      - run: python -m pytest backend/tests -q

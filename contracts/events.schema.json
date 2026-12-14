@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://treasure-box.local/contracts/events.schema.json",
+  "title": "Treasure-Box Agent Event",
+  "type": "object",
+  "required": ["seq", "session_id", "type", "timestamp", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1 },
+    "session_id": { "type": "string", "minLength": 1 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "session_started",
+        "assistant_delta",
+        "tool_call",
+        "tool_result",
+        "approval_required",
+        "usage",
+        "runtime_notification",
+        "done",
+        "error"
+      ]
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" }
+  }
+}

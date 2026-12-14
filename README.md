@@ -1,93 +1,79 @@
 # Treasure-Box
 
-一个以 Python 为产品开发语言、以 DeepSeek Harness（DSH）为智能体运行时的 Agent 产品底座。
-
-## 架构边界
+基于 DeepSeek Harness 的 AI SaaS 底座。仓库按三段拆分：
 
 ```text
-Treasure-Box
-├─ agent-base/deepseek-harness/   # DSH 官方源码子模块，固定版本
-├─ apps/                          # 可执行入口
-├─ src/treasure_box/              # Python 产品代码
-│  ├─ api/                        # FastAPI
-│  ├─ agent_runtime/              # DSH SDK 适配层
-│  └─ worker/                     # Agent 执行入口
-├─ profiles/                      # 产品 Agent Profile / Cordis Patch
-├─ tests/
-└─ docs/
+dsh-agent/   Agent 数据面：DSH 源码、Profile、Cordis 插件和补丁
+backend/     Python 控制面：认证、租户、编排、审批、计费、调度
+frontend/    产品前端：Web、管理台、API Client、Agent 事件解析
+contracts/   跨段只读契约：事件 Schema 与 OpenAPI
+deploy/      容器、Kubernetes 和环境模板
 ```
 
-产品代码通过 `deepseek-harness-sdk` 驱动 DSH。`agent-base/deepseek-harness` 只作为固定版本的智能体底座和源码参考，不直接成为产品仓库根目录。
+## 架构原则
 
-## 环境要求
+- 前端只访问 `backend`，不直连 DSH Web UI 或 DSH 端口。
+- `backend` 只通过 Python SDK、JSON-RPC、Profile 文件和 MCP 端点接触 DSH，不导入 DSH 内部 npm 包。
+- `dsh-agent` 不包含业务规则。业务工具通过 MCP 提供，Agent 行为改造优先使用 Profile Patch 和 Cordis 插件。
+- DSH 源码采用“单仓 + squash 基线”方式放在 `dsh-agent/`。上游完整历史保存在独立参考仓库，本仓只保留固定版本快照和产品改动。
+- 运行时数据放在 `var/tenants/<tenant_id>/`，不进入 Git。
 
-- Python 3.10+
-- Git
-- 首次克隆后初始化子模块
+## 固定版本
 
-```powershell
-git clone --recurse-submodules git@github.com:yuzhaozheng/Treasure-Box.git
+```text
+DSH source: dsh-v0.2.3-alpha.4 (da0d9842537f4ce472691d53ad9467eaa5a0b0a8)
+Python SDK: deepseek-harness-sdk==0.2.3a3
+Python: >=3.10, CI 使用 3.12
+Node: >=24.22.3（构建 dsh-agent 时）
 ```
 
-如果已经克隆但子模块为空：
+## 快速开始
+
+### 后端
 
 ```powershell
-git submodule update --init --recursive
-```
-
-## 安装
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-```
-
-## 配置
-
-```powershell
-Copy-Item .env.example .env
+python -m venv backend/.venv
+backend\.venv\Scripts\Activate.ps1
+python -m pip install -e "backend[dev]"
+Copy-Item backend/.env.example backend/.env
 $env:DEEPSEEK_API_KEY = "sk-..."
-```
-
-DSH 会话、Profile 和凭据状态保存在 `DSH_HOME` 中。默认使用项目内的 `.dsh-home`，需要隔离时请显式修改。
-
-## 运行
-
-启动 API：
-
-```powershell
 treasure-box-api
 ```
 
-打开：
+健康检查：
 
 ```text
 http://127.0.0.1:8000/healthz
 ```
 
-运行一次 Agent 任务：
+### 前端
 
 ```powershell
-treasure-box-worker "检查当前工作区并给出改进建议" --session-id demo-001
+pnpm --dir frontend install
+pnpm --dir frontend dev
 ```
 
-## DSH 版本
+### 测试
 
-当前固定：
-
-```toml
-deepseek-harness-sdk==0.2.3a3
-agent-base/deepseek-harness @ dsh-v0.2.3-alpha.4
+```powershell
+backend\.venv\Scripts\python.exe -m pytest backend/tests -q
+python backend/scripts/export_openapi.py
+git diff --exit-code contracts/openapi.json
 ```
 
-升级时必须同时更新 Python SDK、子模块指针、产品测试和 Profile 兼容性。详细流程见 `docs/upgrade.md`。
+## DSH 升级
 
-## 重要约束
+```powershell
+git remote add dsh-upstream https://github.com/deepseek-ai/deepseek-harness.git
+git fetch dsh-upstream --tags
+git subtree pull --prefix dsh-agent dsh-upstream <new-tag> --squash
+git -C . diff --stat 9054bb0da2 -- dsh-agent
+```
 
-- 不要让 FastAPI 请求线程长时间直接运行 Agent；生产执行应进入队列和 Worker。
-- 不要把 DSH 原始事件格式直接暴露给产品前端。
-- 不要在多个租户之间共享 `DSH_HOME` 或工作区。
-- 不要把租户身份交给模型参数决定。
-- 生产环境应使用容器和受限权限运行 Agent。
+升级必须在独立分支验证黄金用例，并更新以下三处：
+
+- `dsh-agent/UPSTREAM.json`
+- `backend/pyproject.toml` 中固定的 Python SDK 版本
+- `contracts/` 中的事件与 OpenAPI 契约
+
+详细流程见 `docs/upgrade.md`。
