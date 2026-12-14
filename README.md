@@ -1,6 +1,8 @@
 # Treasure-Box
 
-基于 DeepSeek Harness 的 AI SaaS 底座。仓库按三段拆分：
+基于 DeepSeek Harness 的 AI SaaS 底座。产品定义、功能范围和里程碑见 [`docs/PRD.md`](docs/PRD.md)。
+
+仓库按三段拆分：
 
 ```text
 dsh-agent/   Agent 数据面：DSH 源码、Profile、Cordis 插件和补丁
